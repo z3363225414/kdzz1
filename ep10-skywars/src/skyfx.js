@@ -31,22 +31,28 @@ export function makeCloudSea(y = -18) {
   pts.forEach(([x, py, z], i) => { M.makeTranslation(x, py, z); inst.setMatrixAt(i, M); });
   g.add(inst);
 
-  // 远景大气浮空群山剪影（分布在 R = 85..155 外环，衬托宏大竞技场氛围）
+  // 远景阶梯状体素浮空岛群剪影（分布在 R = 115..180 远环，自然融入晨雾）
   const rockMat = new THREE.MeshLambertMaterial({ color: '#6b758a' });
+  const darkRock = new THREE.MeshLambertMaterial({ color: '#555d70' });
   const capMat = new THREE.MeshLambertMaterial({ color: '#589642' });
-  for (let i = 0; i < 18; i++) {
-    const ang = (i / 18) * Math.PI * 2 + 0.17;
-    const rad = 88 + (i % 3) * 26 + r() * 14;
-    const w = 9 + r() * 12, h = 10 + r() * 18;
-    const cy = -4 + (r() - 0.35) * 26;
+  const leafMat = new THREE.MeshLambertMaterial({ color: '#3f7f2f' });
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2 + 0.22;
+    const rad = 118 + (i % 3) * 26 + r() * 14;
+    const w = 10 + r() * 8, h = 4 + r() * 4;
+    const cy = -8 + (r() - 0.4) * 20;
     const spire = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), rockMat);
-    body.position.y = -h / 2;
-    const tip = new THREE.Mesh(new THREE.BoxGeometry(w * 0.55, h * 0.65, w * 0.55), rockMat);
-    tip.position.y = -h - h * 0.25;
-    const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 1.4, w + 0.4), capMat);
-    top.position.y = 0.7;
-    spire.add(body, tip, top);
+    const t0 = new THREE.Mesh(new THREE.BoxGeometry(w, 1.4, w), capMat);
+    t0.position.y = 0.7;
+    const t1 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, h, w * 0.88), rockMat);
+    t1.position.y = -h / 2;
+    const t2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, h * 0.9, w * 0.62), darkRock);
+    t2.position.y = -h - h * 0.45;
+    const t3 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.34, h * 0.8, w * 0.34), darkRock);
+    t3.position.y = -h * 1.9 - h * 0.4;
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.8, 3.4), leafMat);
+    crown.position.set((r() - 0.5) * 3, 2.8, (r() - 0.5) * 3);
+    spire.add(t0, t1, t2, t3, crown);
     spire.position.set(Math.cos(ang) * rad, cy, Math.sin(ang) * rad);
     g.add(spire);
   }
@@ -179,14 +185,14 @@ export function makeProjectile(kind = 'snowball') {
 export function makeRefillBeams(chests) {
   const group = new THREE.Group();
   const list = chests.map(ch => {
-    const p = F.makePillar(ch.tier === 2 ? '#ffe066' : '#ffbf40', ch.tier === 2 ? 26 : 18, ch.tier === 2 ? 0.95 : 0.65);
+    const p = F.makePillar(ch.tier === 2 ? '#ffd858' : '#ffb838', ch.tier === 2 ? 22 : 16, ch.tier === 2 ? 0.36 : 0.24);
     group.add(p);
-    return { p, pos: ch.pos };
+    return { p, pos: [ch.pos[0] + 0.5, ch.pos[1] + 0.5, ch.pos[2] + 0.5] };
   });
   return {
     group,
     update(t, t0, dur = 2.8) {
-      for (const b of list) F.pillarAt(b.p, t, t0, dur, b.pos, 0.85);
+      for (const b of list) F.pillarAt(b.p, t, t0, dur, b.pos, 0.44);
     },
   };
 }
@@ -194,10 +200,10 @@ export function makeRefillBeams(chests) {
 // ---------------------------------------------------------------- 3D 关节可动末影龙（Doom 终局 Boss）
 export function makeEnderDragon() {
   const root = new THREE.Group();
-  const obs = new THREE.MeshLambertMaterial({ color: '#171320', emissive: '#1e1030', emissiveIntensity: 0.3 });
-  const spine = new THREE.MeshLambertMaterial({ color: '#383048' });
-  const wingMem = new THREE.MeshLambertMaterial({ color: '#241a34', side: THREE.DoubleSide });
-  const eyeMat = new THREE.MeshBasicMaterial({ color: '#e850ff', toneMapped: false });
+  const obs = new THREE.MeshLambertMaterial({ color: '#1b1628', emissive: '#381e58', emissiveIntensity: 0.52 });
+  const spine = new THREE.MeshLambertMaterial({ color: '#54466c', emissive: '#3c2a5a', emissiveIntensity: 0.45 });
+  const wingMem = new THREE.MeshLambertMaterial({ color: '#2b1e40', emissive: '#26143c', emissiveIntensity: 0.4, side: THREE.DoubleSide });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: '#f060ff', toneMapped: false });
 
   // 躯干（朝 +z 飞行）
   const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 5.2), obs);
@@ -264,11 +270,11 @@ export function makeEnderDragon() {
   };
   const wingL = makeWing(1), wingR = makeWing(-1);
 
-  // 龙息锥光束（俯冲吐息时点亮）
-  const breathGeo = new THREE.ConeGeometry(3.2, 16, 18, 1, true);
-  breathGeo.translate(0, -8, 0);
+  // 龙息锥光束（俯冲吐息时点亮，收窄锥角避免画面洗白）
+  const breathGeo = new THREE.ConeGeometry(1.9, 14, 18, 1, true);
+  breathGeo.translate(0, -7, 0);
   breathGeo.rotateX(-Math.PI / 2);
-  const breath = new THREE.Mesh(breathGeo, new THREE.MeshBasicMaterial({ color: '#d840ff', opacity: 0.52, side: THREE.DoubleSide, ...ADD }));
+  const breath = new THREE.Mesh(breathGeo, new THREE.MeshBasicMaterial({ color: '#d840ff', opacity: 0.36, side: THREE.DoubleSide, ...ADD }));
   breath.position.set(0, 0.1, 5.6);
   breath.visible = false;
   headGrp.add(breath);

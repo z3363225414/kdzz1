@@ -4,6 +4,9 @@
 name: 云端并行渲染与出片 (1080p120)
 
 on:
+  push:
+    tags:
+      - 'run-render-*'
   workflow_dispatch:
     inputs:
       ep:
@@ -37,13 +40,15 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
       total_frames: ${{ steps.plan.outputs.total_frames }}
       duration: ${{ steps.plan.outputs.duration }}
+      ep: ${{ steps.plan.outputs.ep }}
+      fps: ${{ steps.plan.outputs.fps }}
     steps:
       - uses: actions/checkout@v4
       - id: plan
         env:
-          EP: ${{ inputs.ep }}
-          FPS: ${{ inputs.fps }}
-          SHARDS: ${{ inputs.shards }}
+          EP: ${{ inputs.ep || 'ep10-skywars' }}
+          FPS: ${{ inputs.fps || '120' }}
+          SHARDS: ${{ inputs.shards || '20' }}
         run: |
           python3 - <<'PY'
           import json, os
@@ -73,6 +78,8 @@ jobs:
 
           print(f"Planned {total_frames} frames ({dur:.3f}s @ {fps}fps) across {len(matrix)} cloud runners")
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+              f.write(f"ep={ep}\n")
+              f.write(f"fps={fps}\n")
               f.write(f"duration={dur}\n")
               f.write(f"total_frames={total_frames}\n")
               f.write(f"matrix={json.dumps(matrix)}\n")
@@ -100,8 +107,8 @@ jobs:
 
       - name: 渲染本分片帧序列并编码视觉无损中间段（CRF 16）
         env:
-          EP: ${{ inputs.ep }}
-          FPS: ${{ inputs.fps }}
+          EP: ${{ needs.plan.outputs.ep }}
+          FPS: ${{ needs.plan.outputs.fps }}
           PLAYWRIGHT_DIR: /tmp/pw/node_modules
         run: |
           node tools/render.mjs "$EP" frames \
@@ -156,11 +163,11 @@ jobs:
         with:
           pattern: render-part-*
           merge-multiple: true
-          path: ${{ inputs.ep }}/out/parts
+          path: ${{ needs.plan.outputs.ep }}/out/parts
 
       - name: 无损拼接全片画面并刷新双封面（如缺失）
         env:
-          EP: ${{ inputs.ep }}
+          EP: ${{ needs.plan.outputs.ep }}
           EXPECTED: ${{ needs.plan.outputs.total_frames }}
           PLAYWRIGHT_DIR: /tmp/pw/node_modules
         run: |
@@ -180,16 +187,16 @@ jobs:
 
       - name: 两遍分章（≤ 85 MiB）、无缝音轨、独立字幕与合并脚本
         env:
-          EP: ${{ inputs.ep }}
-          FPS: ${{ inputs.fps }}
+          EP: ${{ needs.plan.outputs.ep }}
+          FPS: ${{ needs.plan.outputs.fps }}
         run: |
           bash tools/split_chapters.sh "$EP"
           bash tools/make_join_helpers.sh "$EP"
 
       - name: 经 90kHz MPEG-TS 无损合成精确 CFR 整条成片与 60fps 8Mbps 预览版
         env:
-          EP: ${{ inputs.ep }}
-          FPS: ${{ inputs.fps }}
+          EP: ${{ needs.plan.outputs.ep }}
+          FPS: ${{ needs.plan.outputs.fps }}
         run: |
           NAME="${EP}-1080p${FPS}"
           OUT="$EP/out"
@@ -220,8 +227,8 @@ jobs:
 
       - name: 云端自动化 S1 / S2 / S3 / S7 / S11 / S12 / S13 验收门禁
         env:
-          EP: ${{ inputs.ep }}
-          FPS: ${{ inputs.fps }}
+          EP: ${{ needs.plan.outputs.ep }}
+          FPS: ${{ needs.plan.outputs.fps }}
           EXPECTED: ${{ needs.plan.outputs.total_frames }}
           PLAYWRIGHT_DIR: /tmp/pw/node_modules
         run: |
@@ -327,10 +334,10 @@ jobs:
           PY
 
       - name: 提交分段成片、字幕、双封面与合并脚本回仓库
-        if: inputs.push_chapters == true
+        if: ${{ inputs.push_chapters != false }}
         env:
-          EP: ${{ inputs.ep }}
-          FPS: ${{ inputs.fps }}
+          EP: ${{ needs.plan.outputs.ep }}
+          FPS: ${{ needs.plan.outputs.fps }}
         run: |
           rm -rf "$EP/out/parts" "$EP/out/stills" "$EP/out/frames"
           git config user.name "github-actions[bot]"
@@ -338,23 +345,24 @@ jobs:
           git add "$EP/out/"
           if ! git diff --cached --quiet; then
             git commit -m "$EP: cloud rendered 1080p${FPS} chapters, gapless audio, covers, and S1-S13 verified"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:refs/heads/main
           fi
 
       - name: 发布完整版成片、60fps 预览、双封面与字幕到 GitHub Releases
-        if: inputs.publish_release == true
+        if: ${{ inputs.publish_release != false }}
         env:
           GH_TOKEN: ${{ github.token }}
-          EP: ${{ inputs.ep }}
-          FPS: ${{ inputs.fps }}
+          EP: ${{ needs.plan.outputs.ep }}
+          FPS: ${{ needs.plan.outputs.fps }}
         run: |
           NAME="${EP}-1080p${FPS}"
           TAG="${EP}-full"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
-            --target "${GITHUB_REF_NAME}" \
+            --target "main" \
             --title "$EP 完整版（1080p${FPS} + 60fps 预览）" \
-            --notes "由 GitHub Actions 云端并行渲染并通过 S1–S13 自动自检。含无损 1080p${FPS} 整条成片、60fps 8Mbps 预览版、双封面与整条字幕。"
+            --notes "由 GitHub Actions 云端 20 路并行渲染并通过 S1–S13 自动自检。含无损 1080p${FPS} 整条成片、60fps 8Mbps 预览版、双封面与整条字幕。"
           gh release upload "$TAG" --clobber \
             "/tmp/${NAME}-完整.mp4" \
             "/tmp/${EP}-60fps-preview.mp4" \

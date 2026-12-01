@@ -4,6 +4,9 @@
 name: 云端并行配音与混音 (Qwen3-TTS)
 
 on:
+  push:
+    tags:
+      - 'run-tts-*'
   workflow_dispatch:
     inputs:
       ep:
@@ -36,21 +39,28 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       model_name: ${{ steps.plan.outputs.model_name }}
+      ep: ${{ steps.plan.outputs.ep }}
+      redo: ${{ steps.plan.outputs.redo }}
       has_work: ${{ steps.plan.outputs.has_work }}
     steps:
       - uses: actions/checkout@v4
       - id: plan
         env:
-          EP: ${{ inputs.ep }}
-          SHARDS: ${{ inputs.shards }}
-          REDO: ${{ inputs.redo }}
+          EP: ${{ inputs.ep || 'ep10-skywars' }}
+          SHARDS: ${{ inputs.shards || '8' }}
+          REDO: ${{ inputs.redo || '' }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           python3 - <<'PY'
           import hashlib, json, os, re
 
           ep = os.environ['EP']
           shards = max(1, min(20, int(os.environ['SHARDS'])))
-          redo = [x.strip() for x in os.environ['REDO'].split(',') if x.strip()]
+          redo_raw = os.environ['REDO'].strip()
+          ref = os.environ.get('REF_NAME', '')
+          if not redo_raw and ref.startswith('run-tts-redo-'):
+              redo_raw = ref[len('run-tts-redo-'):].replace('-', ',')
+          redo = [x.strip() for x in redo_raw.split(',') if x.strip()]
           epdir = os.path.join(os.getcwd(), ep)
           sc = json.load(open(os.path.join(epdir, 'script.json'), encoding='utf-8'))
           voice = sc['voice']
@@ -94,6 +104,8 @@ jobs:
           print(f"Planned {len(ids)} lines across {len(matrix)} cloud shards (model={model_name})")
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
               f.write(f"model_name={model_name}\n")
+              f.write(f"ep={ep}\n")
+              f.write(f"redo={','.join(redo)}\n")
               f.write(f"has_work={'true' if matrix else 'false'}\n")
               f.write(f"matrix={json.dumps(matrix)}\n")
           PY
@@ -145,9 +157,9 @@ jobs:
 
       - name: 合成本分片旁白
         env:
-          EP: ${{ inputs.ep }}
+          EP: ${{ needs.plan.outputs.ep }}
           IDS: ${{ matrix.shard.ids }}
-          REDO: ${{ inputs.redo }}
+          REDO: ${{ needs.plan.outputs.redo }}
         run: |
           export QWEN_PY="$(which python3)"
           export TTS_THREADS=4
@@ -195,7 +207,7 @@ jobs:
         with:
           pattern: tts-shard-*
           merge-multiple: true
-          path: ${{ inputs.ep }}/data/tts
+          path: ${{ needs.plan.outputs.ep }}/data/tts
 
       - name: 安装依赖与准备 SenseVoice 模型
         run: |
@@ -209,7 +221,7 @@ jobs:
 
       - name: 汇总生成真实时间轴、整条旁白与英文专名复检
         env:
-          EP: ${{ inputs.ep }}
+          EP: ${{ needs.plan.outputs.ep }}
         run: |
           export QWEN_PY="$(which python3)"
           export TTS_THREADS=4
@@ -217,9 +229,9 @@ jobs:
           python3 tools/encheck.py "$EP" || true
 
       - name: 刷新音效点并执行 S4 混音
-        if: inputs.refresh_cues == true
+        if: ${{ inputs.refresh_cues != false }}
         env:
-          EP: ${{ inputs.ep }}
+          EP: ${{ needs.plan.outputs.ep }}
         run: |
           npm --prefix /tmp/pw install --no-save playwright-core
           /tmp/pw/node_modules/.bin/playwright-core install chromium --with-deps
@@ -228,9 +240,9 @@ jobs:
           python3 tools/audio.py "$EP"
 
       - name: 提交并推送配音、时间轴与混音结果
-        if: inputs.push_to_branch == true
+        if: ${{ inputs.push_to_branch != false }}
         env:
-          EP: ${{ inputs.ep }}
+          EP: ${{ needs.plan.outputs.ep }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -240,8 +252,9 @@ jobs:
           [ -f "$EP/out/subtitles.srt" ] && git add "$EP/out/subtitles.srt" || true
           if ! git diff --cached --quiet; then
             git commit -m "$EP: cloud TTS + timeline + S4 mix"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:refs/heads/main
           else
             echo "No changes to commit."
           fi

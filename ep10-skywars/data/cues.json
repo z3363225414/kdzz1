@@ -1,0 +1,383 @@
+[
+ {
+  "t": 0,
+  "kind": "score",
+  "name": "bloom",
+  "scene": "open"
+ },
+ {
+  "t": 0.5,
+  "sfx": "swell",
+  "gain": 0.45,
+  "scene": "open"
+ },
+ {
+  "t": 29.71,
+  "kind": "score",
+  "name": "run",
+  "scene": "drop"
+ },
+ {
+  "t": 29.947142857142858,
+  "sfx": "count",
+  "scene": "drop"
+ },
+ {
+  "t": 30.947142857142858,
+  "sfx": "count",
+  "scene": "drop"
+ },
+ {
+  "t": 31.947142857142858,
+  "sfx": "count",
+  "scene": "drop"
+ },
+ {
+  "t": 32.94714285714286,
+  "sfx": "shatter",
+  "gain": 0.7,
+  "scene": "drop"
+ },
+ {
+  "t": 39.99629032258065,
+  "sfx": "chest",
+  "gain": 0.6,
+  "scene": "drop"
+ },
+ {
+  "t": 40.546290322580646,
+  "sfx": "equip",
+  "gain": 0.55,
+  "scene": "drop"
+ },
+ {
+  "t": 46.418862068965524,
+  "sfx": "chest",
+  "gain": 0.6,
+  "scene": "drop"
+ },
+ {
+  "t": 71.56,
+  "kind": "score",
+  "name": "lobby",
+  "scene": "origin"
+ },
+ {
+  "t": 73.275,
+  "sfx": "place",
+  "gain": 0.45,
+  "scene": "origin"
+ },
+ {
+  "t": 74.075,
+  "sfx": "place",
+  "gain": 0.45,
+  "scene": "origin"
+ },
+ {
+  "t": 74.85,
+  "sfx": "place",
+  "gain": 0.45,
+  "scene": "origin"
+ },
+ {
+  "t": 75.625,
+  "sfx": "place",
+  "gain": 0.45,
+  "scene": "origin"
+ },
+ {
+  "t": 124.408,
+  "kind": "score",
+  "name": "duel",
+  "scene": "voidkill"
+ },
+ {
+  "t": 149.88988571428573,
+  "sfx": "whoosh",
+  "gain": 0.55,
+  "scene": "voidkill"
+ },
+ {
+  "t": 150.24988571428574,
+  "sfx": "hit",
+  "gain": 0.65,
+  "scene": "voidkill"
+ },
+ {
+  "t": 154.83466666666666,
+  "sfx": "whoosh",
+  "gain": 0.55,
+  "scene": "voidkill"
+ },
+ {
+  "t": 155.17466666666667,
+  "sfx": "hit",
+  "gain": 0.8,
+  "scene": "voidkill"
+ },
+ {
+  "t": 155.42466666666667,
+  "sfx": "fall",
+  "gain": 0.65,
+  "scene": "voidkill"
+ },
+ {
+  "t": 156.27466666666666,
+  "sfx": "ding",
+  "gain": 0.6,
+  "scene": "voidkill"
+ },
+ {
+  "t": 169.687,
+  "kind": "score",
+  "name": "duel",
+  "scene": "midrush"
+ },
+ {
+  "t": 185.0809117647059,
+  "sfx": "chest",
+  "gain": 0.65,
+  "scene": "midrush"
+ },
+ {
+  "t": 185.4809117647059,
+  "sfx": "equip",
+  "gain": 0.6,
+  "scene": "midrush"
+ },
+ {
+  "t": 203.68099999999998,
+  "sfx": "hit",
+  "gain": 0.6,
+  "scene": "midrush"
+ },
+ {
+  "t": 204.031,
+  "sfx": "hit",
+  "gain": 0.6,
+  "scene": "midrush"
+ },
+ {
+  "t": 204.381,
+  "sfx": "hit",
+  "gain": 0.6,
+  "scene": "midrush"
+ },
+ {
+  "t": 204.731,
+  "sfx": "hit",
+  "gain": 0.6,
+  "scene": "midrush"
+ },
+ {
+  "t": 205.081,
+  "sfx": "hit",
+  "gain": 0.6,
+  "scene": "midrush"
+ },
+ {
+  "t": 205.781,
+  "sfx": "hit",
+  "gain": 0.6,
+  "scene": "midrush"
+ },
+ {
+  "t": 205.781,
+  "sfx": "ding",
+  "gain": 0.65,
+  "scene": "midrush"
+ },
+ {
+  "t": 220.67,
+  "kind": "score",
+  "name": "hypixel",
+  "scene": "perks"
+ },
+ {
+  "t": 242.85500000000002,
+  "sfx": "rise",
+  "gain": 0.65,
+  "scene": "perks"
+ },
+ {
+  "t": 249.2895,
+  "sfx": "heart",
+  "gain": 0.6,
+  "scene": "perks"
+ },
+ {
+  "t": 256.9759032258064,
+  "sfx": "hit",
+  "gain": 0.7,
+  "scene": "perks"
+ },
+ {
+  "t": 257.25590322580643,
+  "sfx": "hit",
+  "gain": 0.7,
+  "scene": "perks"
+ },
+ {
+  "t": 257.5259032258064,
+  "sfx": "hit",
+  "gain": 0.7,
+  "scene": "perks"
+ },
+ {
+  "t": 258.0759032258064,
+  "sfx": "hit",
+  "gain": 0.7,
+  "scene": "perks"
+ },
+ {
+  "t": 258.0759032258064,
+  "sfx": "ding",
+  "gain": 0.7,
+  "scene": "perks"
+ },
+ {
+  "t": 274.943,
+  "kind": "score",
+  "name": "egg",
+  "scene": "refill"
+ },
+ {
+  "t": 280.8005,
+  "sfx": "rise",
+  "gain": 0.75,
+  "scene": "refill"
+ },
+ {
+  "t": 280.9505,
+  "sfx": "ding",
+  "gain": 0.7,
+  "scene": "refill"
+ },
+ {
+  "t": 302.818,
+  "sfx": "chest",
+  "gain": 0.6,
+  "scene": "refill"
+ },
+ {
+  "t": 303.21799999999996,
+  "sfx": "equip",
+  "gain": 0.55,
+  "scene": "refill"
+ },
+ {
+  "t": 323.392,
+  "kind": "score",
+  "name": "peak",
+  "scene": "pearl"
+ },
+ {
+  "t": 335.51411538461537,
+  "sfx": "hit",
+  "gain": 0.85,
+  "scene": "pearl"
+ },
+ {
+  "t": 335.66411538461534,
+  "sfx": "whoosh",
+  "gain": 0.65,
+  "scene": "pearl"
+ },
+ {
+  "t": 344.5633243243243,
+  "sfx": "whoosh",
+  "gain": 0.7,
+  "scene": "pearl"
+ },
+ {
+  "t": 354.9088125,
+  "sfx": "boom",
+  "gain": 0.7,
+  "scene": "pearl"
+ },
+ {
+  "t": 356.78896875,
+  "sfx": "heart",
+  "gain": 0.65,
+  "scene": "pearl"
+ },
+ {
+  "t": 369.757,
+  "kind": "score",
+  "name": "peak",
+  "scene": "doom"
+ },
+ {
+  "t": 374.8127272727273,
+  "sfx": "braam",
+  "gain": 0.85,
+  "scene": "doom"
+ },
+ {
+  "t": 390.5596176470588,
+  "sfx": "boom",
+  "gain": 0.85,
+  "scene": "doom"
+ },
+ {
+  "t": 403.3196666666667,
+  "sfx": "hit",
+  "gain": 0.7,
+  "scene": "doom"
+ },
+ {
+  "t": 403.6196666666667,
+  "sfx": "hit",
+  "gain": 0.7,
+  "scene": "doom"
+ },
+ {
+  "t": 403.8796666666667,
+  "sfx": "hit",
+  "gain": 0.7,
+  "scene": "doom"
+ },
+ {
+  "t": 404.2196666666667,
+  "sfx": "hit",
+  "gain": 0.7,
+  "scene": "doom"
+ },
+ {
+  "t": 404.4496666666667,
+  "sfx": "hit",
+  "gain": 0.7,
+  "scene": "doom"
+ },
+ {
+  "t": 405.04966666666667,
+  "sfx": "hit",
+  "gain": 0.7,
+  "scene": "doom"
+ },
+ {
+  "t": 405.04966666666667,
+  "sfx": "boom",
+  "gain": 0.75,
+  "scene": "doom"
+ },
+ {
+  "t": 408.74808333333334,
+  "sfx": "confetti",
+  "gain": 0.8,
+  "scene": "doom"
+ },
+ {
+  "t": 409.6480833333333,
+  "sfx": "confetti",
+  "gain": 0.7,
+  "scene": "doom"
+ },
+ {
+  "t": 414.746,
+  "kind": "score",
+  "name": "outro",
+  "scene": "ending"
+ }
+]
