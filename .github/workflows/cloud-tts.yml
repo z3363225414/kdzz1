@@ -32,6 +32,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   plan:
@@ -41,9 +42,12 @@ jobs:
       model_name: ${{ steps.plan.outputs.model_name }}
       ep: ${{ steps.plan.outputs.ep }}
       redo: ${{ steps.plan.outputs.redo }}
+      from_run_id: ${{ steps.plan.outputs.from_run_id }}
       has_work: ${{ steps.plan.outputs.has_work }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - id: plan
         env:
           EP: ${{ inputs.ep || 'ep10-skywars' }}
@@ -58,7 +62,10 @@ jobs:
           shards = max(1, min(20, int(os.environ['SHARDS'])))
           redo_raw = os.environ['REDO'].strip()
           ref = os.environ.get('REF_NAME', '')
-          if not redo_raw and ref.startswith('run-tts-redo-'):
+          from_run_id = ''
+          if ref.startswith('run-tts-from-'):
+              from_run_id = ref[len('run-tts-from-'):].strip()
+          elif not redo_raw and ref.startswith('run-tts-redo-'):
               redo_raw = ref[len('run-tts-redo-'):].replace('-', ',')
           redo = [x.strip() for x in redo_raw.split(',') if x.strip()]
           epdir = os.path.join(os.getcwd(), ep)
@@ -85,7 +92,9 @@ jobs:
               key = [say, v, take] if speed == 1.0 else [say, v, take, speed]
               return hashlib.sha1(json.dumps(key, ensure_ascii=False).encode()).hexdigest()[:12]
 
-          if redo:
+          if from_run_id:
+              ids = []
+          elif redo:
               ids = redo
           else:
               ids = []
@@ -101,11 +110,12 @@ jobs:
               buckets[idx % len(buckets)].append(lid)
 
           matrix = [{"idx": i, "ids": ",".join(b)} for i, b in enumerate(buckets)]
-          print(f"Planned {len(ids)} lines across {len(matrix)} cloud shards (model={model_name})")
+          print(f"Planned {len(ids)} lines across {len(matrix)} cloud shards (model={model_name}, from_run_id={from_run_id})")
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
               f.write(f"model_name={model_name}\n")
               f.write(f"ep={ep}\n")
               f.write(f"redo={','.join(redo)}\n")
+              f.write(f"from_run_id={from_run_id}\n")
               f.write(f"has_work={'true' if matrix else 'false'}\n")
               f.write(f"matrix={json.dumps(matrix)}\n")
           PY
@@ -123,6 +133,8 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
 
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -191,6 +203,8 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
 
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -205,6 +219,17 @@ jobs:
         if: needs.plan.outputs.has_work == 'true'
         uses: actions/download-artifact@v4
         with:
+          pattern: tts-shard-*
+          merge-multiple: true
+          path: ${{ needs.plan.outputs.ep }}/data/tts
+
+      - name: 从指定历史 Run 恢复已合成的分片音频
+        if: needs.plan.outputs.from_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          repository: ${{ github.repository }}
+          run-id: ${{ needs.plan.outputs.from_run_id }}
+          github-token: ${{ github.token }}
           pattern: tts-shard-*
           merge-multiple: true
           path: ${{ needs.plan.outputs.ep }}/data/tts
@@ -229,7 +254,7 @@ jobs:
           python3 tools/encheck.py "$EP" || true
 
       - name: 刷新音效点并执行 S4 混音
-        if: ${{ inputs.refresh_cues != false }}
+        if: ${{ github.event_name == 'push' || inputs.refresh_cues == true }}
         env:
           EP: ${{ needs.plan.outputs.ep }}
         run: |
@@ -240,7 +265,7 @@ jobs:
           python3 tools/audio.py "$EP"
 
       - name: 提交并推送配音、时间轴与混音结果
-        if: ${{ inputs.push_to_branch != false }}
+        if: ${{ github.event_name == 'push' || inputs.push_to_branch == true }}
         env:
           EP: ${{ needs.plan.outputs.ep }}
         run: |

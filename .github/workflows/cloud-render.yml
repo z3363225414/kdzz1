@@ -142,6 +142,8 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
 
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -334,7 +336,7 @@ jobs:
           PY
 
       - name: 提交分段成片、字幕、双封面与合并脚本回仓库
-        if: ${{ inputs.push_chapters != false }}
+        if: ${{ github.event_name == 'push' || inputs.push_chapters == true }}
         env:
           EP: ${{ needs.plan.outputs.ep }}
           FPS: ${{ needs.plan.outputs.fps }}
@@ -351,7 +353,7 @@ jobs:
           fi
 
       - name: 发布完整版成片、60fps 预览、双封面与字幕到 GitHub Releases
-        if: ${{ inputs.publish_release != false }}
+        if: ${{ github.event_name == 'push' || inputs.publish_release == true }}
         env:
           GH_TOKEN: ${{ github.token }}
           EP: ${{ needs.plan.outputs.ep }}
