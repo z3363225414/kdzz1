@@ -68,6 +68,8 @@ jobs:
           if ref.startswith('run-tts-pull-'):
               from_run_id = ref[len('run-tts-pull-'):].strip()
               pull_only = 'true'
+          elif ref.startswith('run-tts-shards-'):
+              pull_only = 'true'
           elif ref.startswith('run-tts-from-'):
               from_run_id = ref[len('run-tts-from-'):].strip()
           elif not redo_raw and ref.startswith('run-tts-redo-'):

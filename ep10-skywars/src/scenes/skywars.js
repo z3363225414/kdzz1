@@ -166,7 +166,7 @@ const SC_OPEN = {
   },
   cues(s) {
     return [
-      { t: s.start, kind: 'score', name: 'bloom' },
+      { t: s.start, sfx: 'score', name: 'bloom' },
       { t: s.start + 0.5, sfx: 'swell', gain: 0.45 },
     ];
   },
@@ -205,11 +205,20 @@ const SC_DROP = {
     openChestAt(S, 0, t, G.marks.chest1);
     openChestAt(S, 1, t, G.marks.chest2);
     S.loot.update(t);
-    const cut = t < tLand ? {
-      pos: [0.5, t < tShatter ? 8.62 : lerp(8.62, 2.62, E.inCubic(clamp((t - tShatter) / Math.max(0.1, tLand - tShatter)))), 35.5],
-      tgt: [0.5, t < tShatter ? 6.8 : lerp(6.8, 2.2, clamp((t - tShatter) / 0.6)), 20],
-      fov: 70,
-    } : null;
+    const cut = (() => {
+      if (t >= tLand) return null;
+      const mEnd = sample(G.me, tLand);
+      const u = clamp((t - tShatter) / Math.max(0.1, tLand - tShatter));
+      const py = t < tShatter ? 8.62 : lerp(8.62, mEnd.y + 1.62, E.inCubic(u));
+      const px = lerp(0.5, mEnd.x, E.inOutCubic(u));
+      const pz = lerp(35.5, mEnd.z, E.inOutCubic(u));
+      const yaw = lerp(0, mEnd.yaw, E.inOutCubic(u));
+      const pitch = lerp(-0.12, mEnd.pitch, E.inOutCubic(u));
+      const dx = -Math.sin(yaw) * Math.cos(pitch) * 15;
+      const dy = Math.sin(pitch) * 15;
+      const dz = -Math.cos(yaw) * Math.cos(pitch) * 15;
+      return { pos: [px, py, pz], tgt: [px + dx, py + dy, pz + dz], fov: 70 };
+    })();
     playFrame(S, G, t, { items: skyItems(), cut: () => cut });
     return S.st;
   },
@@ -238,7 +247,7 @@ const SC_DROP = {
   cues(s) {
     const G = simOf('drop', LV_DROP);
     return [
-      { t: s.start, kind: 'score', name: 'run' },
+      { t: s.start, sfx: 'score', name: 'run' },
       { t: G.marks.shatter - 3.0, sfx: 'count' },
       { t: G.marks.shatter - 2.0, sfx: 'count' },
       { t: G.marks.shatter - 1.0, sfx: 'count' },
@@ -281,7 +290,7 @@ const SC_ORIGIN = {
   cues(s) {
     const G = simOf('origin', LV_ORIGIN);
     const pl = G.sim.events.filter(e => e.kind === 'place').map(e => ({ t: e.t, sfx: 'place', gain: 0.45 }));
-    return [{ t: s.start, kind: 'score', name: 'lobby' }, ...pl];
+    return [{ t: s.start, sfx: 'score', name: 'lobby' }, ...pl];
   },
 };
 
@@ -334,7 +343,7 @@ const SC_VOID = {
   cues(s) {
     const G = simOf('voidkill', LV_VOIDKILL);
     return [
-      { t: s.start, kind: 'score', name: 'duel' },
+      { t: s.start, sfx: 'score', name: 'duel' },
       { t: G.marks.throw1, sfx: 'whoosh', gain: 0.55 },
       { t: G.marks.hit1, sfx: 'hit', gain: 0.65 },
       { t: G.marks.throw2, sfx: 'whoosh', gain: 0.55 },
@@ -393,7 +402,7 @@ const SC_MID = {
   cues(s) {
     const G = simOf('midrush', LV_MIDRUSH);
     return [
-      { t: s.start, kind: 'score', name: 'duel' },
+      { t: s.start, sfx: 'score', name: 'duel' },
       { t: G.marks.midChest, sfx: 'chest', gain: 0.65 },
       { t: G.marks.midChest + 0.4, sfx: 'equip', gain: 0.6 },
       ...G.hits.map(([t]) => ({ t, sfx: 'hit', gain: 0.6 })),
@@ -464,7 +473,7 @@ const SC_PERKS = {
   cues(s) {
     const G = simOf('perks', LV_PERKS);
     return [
-      { t: s.start, kind: 'score', name: 'hypixel' },
+      { t: s.start, sfx: 'score', name: 'hypixel' },
       { t: G.marks.bulldozer, sfx: 'rise', gain: 0.65 },
       { t: G.marks.juggernaut, sfx: 'heart', gain: 0.6 },
       ...G.hits.filter(h => h[0] > s.start).map(([t]) => ({ t, sfx: 'hit', gain: 0.7 })),
@@ -532,7 +541,7 @@ const SC_REFILL = {
   cues(s) {
     const G = simOf('refill', LV_REFILL);
     return [
-      { t: s.start, kind: 'score', name: 'egg' },
+      { t: s.start, sfx: 'score', name: 'egg' },
       { t: G.marks.refill1, sfx: 'rise', gain: 0.75 },
       { t: G.marks.refill1 + 0.15, sfx: 'ding', gain: 0.7 },
       { t: G.marks.grabPearl, sfx: 'chest', gain: 0.6 },
@@ -606,7 +615,7 @@ const SC_PEARL = {
   cues(s) {
     const G = simOf('pearl', LV_PEARL);
     return [
-      { t: s.start, kind: 'score', name: 'peak' },
+      { t: s.start, sfx: 'score', name: 'peak' },
       { t: G.marks.knock, sfx: 'hit', gain: 0.85 },
       { t: G.marks.knock + 0.15, sfx: 'whoosh', gain: 0.65 },
       { t: G.marks.pearlThrow, sfx: 'whoosh', gain: 0.7 },
@@ -702,7 +711,7 @@ const SC_DOOM = {
   cues(s) {
     const G = simOf('doom', LV_DOOM);
     return [
-      { t: s.start, kind: 'score', name: 'peak' },
+      { t: s.start, sfx: 'score', name: 'peak' },
       { t: G.marks.doom, sfx: 'braam', gain: 0.85 },
       { t: G.marks.breath, sfx: 'boom', gain: 0.85 },
       ...G.hits.map(([t]) => ({ t, sfx: 'hit', gain: 0.7 })),
@@ -748,7 +757,7 @@ const SC_END = {
     areaTitle(g, t, G.marks.titleEnd - 0.5, s.end - 0.3, '空岛战争', '我的世界小游戏起源 · 第十期 · 完', { y: 270, size: 90, color: '#ffd36a' });
   },
   cues(s) {
-    return [{ t: s.start, kind: 'score', name: 'outro' }];
+    return [{ t: s.start, sfx: 'score', name: 'outro' }];
   },
 };
 
