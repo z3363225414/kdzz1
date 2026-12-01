@@ -1,0 +1,19 @@
+models
+__pycache__/
+.superpowers/
+*/out/frames/
+*/out/sheet/
+*/out/stills/
+*/out/qa*.jpg
+*/data/*.wav
+# 每句旁白（FLAC）随仓库提交，见 tools/tts.py
+*/data/tts/
+!ep10-skywars/data/tts/
+ep10-skywars/data/tts/*.wav
+# 分段渲染的中间结果
+*/out/parts/
+ep10-skywars-preview-*.mp4
+EP10-预览-*.mp4
+ep10-skywars/out/preview-*.mp4
+*/out/contact-sheet.jpg
+*/assets/audio/mix.mp3
