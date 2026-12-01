@@ -261,6 +261,29 @@ Object.assign(TILE_DEFS, {
     return mul(hex('#3a1c18'), 0.9 + r() * 0.15);
   }),
   deepslate: () => paint(76, (x, y, r) => mul(pick(r, P(['#464850', '#50525c', '#3c3e46'])), (y % 4 === 0 ? 0.86 : 1) * (0.94 + r() * 0.1))),
+  // ---- EP10 空岛战争新方块：附魔台、海晶石、信标核心、暖色云海
+  enchant_top: () => paint(80, (x, y, r) => {
+    if (x >= 2 && x <= 13 && y >= 2 && y <= 13) {
+      if ((x === 3 || x === 12) && (y === 3 || y === 12)) return hex('#5fe8de');
+      return mul(pick(r, P(['#9c1e26', '#ad242c', '#881820'])), 0.96 + r() * 0.08);
+    }
+    return mul(pick(r, P(['#181224', '#231a34', '#2e2244'])), 0.94 + r() * 0.1);
+  }),
+  enchant_side: () => paint(81, (x, y, r) => {
+    if (y < 4) return (x === 3 || x === 12) ? hex('#5fe8de') : mul(hex('#9c1e26'), 0.95 + r() * 0.1);
+    return mul(pick(r, P(['#17121f', '#211a2f', '#2a2140'])), 0.94 + r() * 0.1);
+  }),
+  prismarine: () => paint(82, (x, y, r) => {
+    const seam = (x + y * 2) % 7 === 0 || (x * 2 - y + 16) % 9 === 0;
+    return seam ? mul(hex('#2f6e6c'), 0.92 + r() * 0.1) : mul(pick(r, P(['#4c9c94', '#58aea4', '#3f8a84', '#66bcb0'])), 0.95 + r() * 0.08);
+  }),
+  beacon_core: () => paint(83, (x, y, r) => {
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    if (d < 3.6) return hex('#e8ffff');
+    if (d < 5.6) return mul(hex('#7ef6f0'), 0.96 + r() * 0.08);
+    return mul(hex('#34a8b0'), 0.92 + r() * 0.1);
+  }),
+  cloud_warm: () => paint(84, noiseOf(P(['#fff7e8', '#ffefd4', '#fffbf2']))),
 });
 
 
@@ -271,10 +294,11 @@ const BLOCKS = {
   sandstone: { top: 'sandstone_top', side: 'sandstone_side', bottom: 'sandstone_top' },
   craft: { top: 'craft_top', side: 'craft_side', bottom: 'planks' },
   farmland: { top: 'farmland_top', side: 'dirt', bottom: 'dirt' },
+  enchant: { top: 'enchant_top', side: 'enchant_side', bottom: 'obsidian' },
 };
 export function blockFaces(type) { return BLOCKS[type] || { top: type, side: type, bottom: type }; }
 export const CUTOUT = new Set(['leaves', 'glass', 'wheat', 'cherry', 'wheat_block', 'spawner', 'iron_bars', 'barrier_icon']);
-export const EMISSIVE = new Set(['lantern', 'glow_white', 'glow_gold', 'lava', 'glow_cyan', 'glow_purple', 'glow_red', 'glow_blue', 'cmd_impulse_lit', 'cmd_chain_lit', 'cmd_repeat_lit', 'magma', 'barrier_icon']);
+export const EMISSIVE = new Set(['lantern', 'glow_white', 'glow_gold', 'lava', 'glow_cyan', 'glow_purple', 'glow_red', 'glow_blue', 'cmd_impulse_lit', 'cmd_chain_lit', 'cmd_repeat_lit', 'magma', 'barrier_icon', 'beacon_core']);
 
 // ---------------------------------------------------------------- 图集
 export const TILE_INDEX = {};
@@ -582,8 +606,22 @@ const SPR = {
     if ((x === 4 && (y === 12 || y === 13)) || (x === 6 && (y === 10 || y === 11))) return 'd';
     return null;
   });
+  // EP10：球体像素图（雪球 / 末影珍珠）
+  SPR.orb = grid((x, y) => {
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    if (d > 5.6) return null;
+    if (d > 4.6) return 'a';
+    if (x < 7 && y < 7 && d < 3.6) return 'w';
+    if (d < 2.2) return 'g';
+    return y > 9 ? 'd' : 'l';
+  });
 })();
 export const SPRITE_PAL = {
+  snowball: { a: '#7c9eb8', w: '#ffffff', l: '#e8f4ff', d: '#b8d4e8', g: '#f5fbff' },
+  ender_pearl: { a: '#082824', w: '#90fff0', l: '#1e8a7e', d: '#0d4a44', g: '#50e0c8' },
+  apple_gold: { a: '#7a5208', l: '#ffd644', d: '#c48a10', w: '#fff8c0', k: '#5b3a1a', g: '#4eb83a' },
+  sword_gold: { a: '#6a4606', w: '#fff6b8', l: '#ffd648', g: '#f0b828', k: '#6b4a2b' },
+  axe_stone: { a: '#3a3a42', w: '#cfd4da', l: '#90969e', k: '#7a5230' },
   key_gold: { a: '#6a4606', w: '#fff6b8', l: '#ffd648', d: '#c08814' },
   sword_ember: { a: '#4a1208', w: '#fff2b0', l: '#ff7028', g: '#ffd34a', k: '#3a1a28' },
   pickaxe_breaker: { a: '#263442', w: '#e6f6ff', l: '#90c8e8', k: '#7a5230' },

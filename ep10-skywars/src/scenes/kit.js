@@ -318,8 +318,19 @@ export function playFrame(S, G, t, o = {}) {
 export function hud(g, t, G, st, o = {}) {
   HUD.crosshair(g, 0.9);
   const held = heldAt(G.me, t).item;
-  const heldIcon = held ? (held.startsWith('sword') ? `sprite:sword:${held}` : held.startsWith('pickaxe') ? `sprite:pickaxe:${held}` : held.startsWith('key') ? `sprite:key:${held}` : `tile:${held}`) : null;
-  HUD.hotbar(g, [heldIcon ? { icon: heldIcon } : null, ...(o.slots || [{ icon: 'sprite:apple:apple', n: 5 }])], 0, { hearts: G.hpAt('me', t) / 2, xp: clamp(o.xp ?? ((t / TL.duration) * 3.3) % 1), level: o.level ?? 1 });
+  const heldIcon = held ? (
+    held.startsWith('sword') ? `sprite:sword:${held}`
+      : held.startsWith('pickaxe') ? `sprite:pickaxe:${held}`
+      : held.startsWith('axe') ? `sprite:axe:${held}`
+      : held === 'snowball' ? 'sprite:orb:snowball'
+      : held === 'ender_pearl' ? 'sprite:orb:ender_pearl'
+      : held.startsWith('apple') ? `sprite:apple:${held}`
+      : held.startsWith('key') ? `sprite:key:${held}`
+      : `tile:${held}`
+  ) : null;
+  const slots = o.fullSlots || [heldIcon ? { icon: heldIcon } : null, ...(o.slots || [{ icon: 'sprite:apple:apple', n: 5 }])];
+  const sel = o.sel ?? 0;
+  HUD.hotbar(g, slots, sel, { hearts: o.hearts ?? (G.hpAt('me', t) / 2), armor: o.armor ?? 0, xp: clamp(o.xp ?? ((t / TL.duration) * 3.3) % 1), level: o.level ?? 1 });
   for (const m of G.mobs) {
     if (m.boss) continue;
     const a = G[m.id]; if (t >= a.deadAt + 0.6 || (m.from !== undefined && t < m.from + 0.4)) continue;
