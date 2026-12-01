@@ -43,6 +43,7 @@ jobs:
       ep: ${{ steps.plan.outputs.ep }}
       redo: ${{ steps.plan.outputs.redo }}
       from_run_id: ${{ steps.plan.outputs.from_run_id }}
+      pull_only: ${{ steps.plan.outputs.pull_only }}
       has_work: ${{ steps.plan.outputs.has_work }}
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +64,11 @@ jobs:
           redo_raw = os.environ['REDO'].strip()
           ref = os.environ.get('REF_NAME', '')
           from_run_id = ''
-          if ref.startswith('run-tts-from-'):
+          pull_only = 'false'
+          if ref.startswith('run-tts-pull-'):
+              from_run_id = ref[len('run-tts-pull-'):].strip()
+              pull_only = 'true'
+          elif ref.startswith('run-tts-from-'):
               from_run_id = ref[len('run-tts-from-'):].strip()
           elif not redo_raw and ref.startswith('run-tts-redo-'):
               redo_raw = ref[len('run-tts-redo-'):].replace('-', ',')
@@ -116,6 +121,7 @@ jobs:
               f.write(f"ep={ep}\n")
               f.write(f"redo={','.join(redo)}\n")
               f.write(f"from_run_id={from_run_id}\n")
+              f.write(f"pull_only={pull_only}\n")
               f.write(f"has_work={'true' if matrix else 'false'}\n")
               f.write(f"matrix={json.dumps(matrix)}\n")
           PY
@@ -200,6 +206,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 释放 Runner 磁盘空间
+        if: needs.plan.outputs.pull_only != 'true'
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
 
       - uses: actions/checkout@v4
@@ -207,11 +214,13 @@ jobs:
           fetch-depth: 0
 
       - uses: actions/setup-python@v5
+        if: needs.plan.outputs.pull_only != 'true'
         with:
           python-version: "3.11"
           cache: pip
 
       - uses: actions/setup-node@v4
+        if: needs.plan.outputs.pull_only != 'true'
         with:
           node-version: "22"
 
@@ -234,17 +243,26 @@ jobs:
           merge-multiple: true
           path: ${{ needs.plan.outputs.ep }}/data/tts
 
+      - name: 恢复缓存的语音模型
+        if: needs.plan.outputs.pull_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: models-${{ needs.plan.outputs.model_name }}-sensevoice-v1
+
       - name: 安装依赖与准备 SenseVoice 模型
+        if: needs.plan.outputs.pull_only != 'true'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox
           pip install -q sherpa-onnx numpy soundfile scipy praat-parselmouth
           mkdir -p models
           SV="sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17"
           if [ ! -f "models/$SV/model.int8.onnx" ] && [ ! -f "models/$SV/model.onnx" ]; then
-            curl -sSL "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/${SV}.tar.bz2" | tar -xjf - -C models
+            curl -sSL --retry 3 --connect-timeout 30 --max-time 300 "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/${SV}.tar.bz2" | tar -xjf - -C models
           fi
 
       - name: 汇总生成真实时间轴、整条旁白与英文专名复检
+        if: needs.plan.outputs.pull_only != 'true'
         env:
           EP: ${{ needs.plan.outputs.ep }}
         run: |
@@ -254,7 +272,7 @@ jobs:
           python3 tools/encheck.py "$EP" || true
 
       - name: 刷新音效点并执行 S4 混音
-        if: ${{ github.event_name == 'push' || inputs.refresh_cues == true }}
+        if: ${{ needs.plan.outputs.pull_only != 'true' && (github.event_name == 'push' || inputs.refresh_cues == true) }}
         env:
           EP: ${{ needs.plan.outputs.ep }}
         run: |
@@ -271,12 +289,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$EP/data/tts/" "$EP/data/timeline.json" "$EP/data/timeline.js" "$EP/data/narration.flac"
-          [ -f "$EP/data/cues.json" ] && git add "$EP/data/cues.json" || true
-          [ -f "$EP/assets/audio/mix.m4a" ] && git add "$EP/assets/audio/mix.m4a" || true
-          [ -f "$EP/out/subtitles.srt" ] && git add "$EP/out/subtitles.srt" || true
+          git add "$EP/data/tts/"
+          for f in "$EP/data/timeline.json" "$EP/data/timeline.js" "$EP/data/narration.flac" "$EP/data/cues.json" "$EP/assets/audio/mix.m4a" "$EP/out/subtitles.srt"; do
+            [ -f "$f" ] && git add "$f" || true
+          done
           if ! git diff --cached --quiet; then
-            git commit -m "$EP: cloud TTS + timeline + S4 mix"
+            git commit -m "$EP: cloud TTS shards synced"
             git fetch origin main
             git rebase origin/main
             git push origin HEAD:refs/heads/main
